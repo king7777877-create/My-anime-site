@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniWave Pro - Personal Anime Hub & Community</title>
+    <style>
+        :root {
+            --bg-color: #030712;
+            --card-bg: #1f2937;
+            --accent-color: #ff4757;
+            --watchlist-color: #2ed573;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --star-color: #fbc531;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding-bottom: 80px;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: rgba(31, 41, 55, 0.96);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+
+        .logo span { color: var(--accent-color); }
+
+        .search-bar { width: 450px; }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 24px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--accent-color);
+            background-color: rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 15px rgba(255, 71, 87, 0.3);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 5%;
+            transition: marginRight 0.3s ease;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 35px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 15px 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 10px 22px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover, .btn.active {
+            background-color: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .btn.watchlist-mode.active {
+            background-color: var(--watchlist-color);
+            border-color: var(--watchlist-color);
+        }
+
+        .grid-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .grid-title {
+            font-size: 24px;
+            font-weight: 800;
+            position: relative;
+            padding-left: 15px;
+        }
+
+        .grid-title::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 4px;
+            height: 24px;
+            width: 5px;
+            background-color: var(--accent-color);
+            border-radius: 3px;
+        }
+
+        .status-message {
+            font-size: 14px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 12px;
+            border-radius: 12px;
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+        }
+
+        .thumbnail-box {
+            position: relative;
+            width: 100%;
+            padding-top: 145%;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .wl-action-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.7);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            transition: all 0.2s;
+        }
+
+        .wl-action-btn:hover {
+            transform: scale(1.1);
+            background: var(--watchlist-color);
+        }
+
+        .wl-action-btn.in-watchlist {
+            background: var(--watchlist-color);
+            color: white;
+        }
+
+        .rating-badge {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            padding: 4px 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--star-color);
+            z-index: 2;
+        }
+
+        .card-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .genres {
+            font-size: 11px;
+            color: var(--accent-color);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.4;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+        
+        .card-title:hover { color: var(--accent-color); }
+
+        .action-container {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .recommend-btn, .review-btn {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            text-align: center;
+            transition: 0.2s;
+        }
+
+        .recommend-btn:hover { background: rgba(255, 71, 87, 0.1); border-color: var(--accent-color); }
+        .review-btn:hover { background: rgba(59, 130, 246, 0.1); border-color: #3b82f6; }
+
+        /* --- COMMENTS SLIDE OUT SIDEBAR SYSTEM --- */
+        .comment-sidebar {
+            position: fixed;
+            top: 0;
+            right: -500px;
+            width: 500px;
+            height: 100%;
+            background: #111827;
+            z-index: 1000;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+            transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .comment-sidebar.open { right: 0; }
+
+        .sidebar-header {
+            padding: 20px;
+            background: #1f2937;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sidebar-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .sidebar-close:hover { color: var(--accent-color); }
+
+        .sidebar-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .sidebar-anime-info {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sidebar-img {
+            width: 100px;
+            height: 140px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .sidebar-details h3 { font-size: 20px; margin-bottom: 5px; }
+        .sidebar-details p { font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+
+        #disqus_thread {
+            background: rgba(255,255,255,0.02);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" onclick="location.reload()">Ani<span>Wave Pro</span></div>
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Type to search global database..." onkeyup="debounceSearch()">
+        </div>
+    </header>
+
+    <div class="container" id="mainContainer">
+        <div class="controls">
+            <div class="filter-group" id="typeFilters">
+                <button class="btn active" onclick="changeMode('airing', this)">Trending Now</button>
+                <button class="btn" onclick="changeMode('bypopularity', this)">Most Popular</button>
+                <button class="btn watchlist-mode" onclick="showMyWatchlist(this)">My Watchlist</button>
+            </div>
+        </div>
+
+        <div class="grid-header">
+            <h2 class="grid-title" id="sectionTitle">Trending Anime</h2>
+            <div class="status-message" id="statusMsg">Loading content...</div>
+        </div>
+        
+        <div class="media-grid" id="mediaGrid"></div>
+    </div>
+
+    <!-- Live Comment Sidebar Panel Overlay -->
+    <div class="comment-sidebar" id="commentSidebar">
+        <div class="sidebar-header">
+            <h2 style="font-size: 18px;">Reviews & Discussion</h2>
+            <button class="sidebar-close" onclick="closeReviews()">×</button>
+        </div>
+        <div class="sidebar-body">
+            <div class="sidebar-anime-info">
+                <div class="sidebar-img" id="sbImg"></div>
+                <div class="sidebar-details">
+                    <h3 id="sbTitle">Anime Title</h3>
+                    <p id="sbMeta">Rating: N/A</p>
+                </div>
+            </div>
+            <!-- Live Disqus Container Thread -->
+            <div id="disqus_thread"></div>
+        </div>
+    </div>
+
+    <script>
+        let searchTimeout;
+        let currentMode = 'airing';
+        let watchlist = JSON.parse(localStorage.getItem('aniwave_watchlist')) || [];
+
+        window.onload = function() {
+            fetchTopAnime('airing');
+        };
+
+        function changeMode(mode, buttonElement) {
+            currentMode = mode;
+            document.getElementById('searchInput').value = '';
+            const buttons = document.querySelectorAll('#typeFilters .btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            buttonElement.classList.add('active');
+            document.getElementById('sectionTitle').innerText = mode === 'airing' ? "Trending Anime" : "All-Time Popular";
+            fetchTopAnime(mode);
+        }
+
+        async function fetchTopAnime(filterType) {
+            showLoading();
+            try {
+                const response = await fetch(`https://api.jikan.moe/v4/top/anime?filter=${filterType}&limit=24`);
+                const result = await response.json();
+                displayAnime(result.data);
+                document.getElementById('statusMsg').innerText = "Live Connected";
+            } catch (error) {
+                document.getElementById('statusMsg').innerText = "API Error";
+            }
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            const query = document.getElementById('searchInput').value.trim();
+            if (query.length < 3) {
+                if (query.length === 0) fetchTopAnime(currentMode);
+                return;
+            }
+            searchTimeout = setTimeout(() => executeSearch(query), 500);
+        }
+
+        async function executeSearch(query) {
+            showLoading();
+            document.getElementById('sectionTitle').innerText = `Search Results`;
+            const baseButtons = document.querySelectorAll('#typeFilters .btn');
+            baseButtons.forEach(btn => btn.classList.remove('active'));
+            try {
+                const response = await fetch(`https://api.jikan.moe/v4/anime?q=${query}&limit=24`);
+                const result = await response.json();
+                displayAnime(result.data);
+            } catch (error) {
+                document.getElementById('statusMsg').innerText = "Error";
+            }
+        }
+
+        function toggleWatchlist(id, title, img, score) {
+            const index = watchlist.findIndex(item => item.id === id);
+            if (index > -1) {
+                watchlist.splice(index, 1);
+            } else {
+                watchlist.push({ id, title, img, score });
+            }
+            localStorage.setItem('aniwave_watchlist', JSON.stringify(watchlist));
+            
+            const wlBtn = document.querySelector('.watchlist-mode');
+            if (wlBtn.classList.contains('active')) {
+                showMyWatchlist(wlBtn);
+            } else {
+                const activeCardBtn = document.getElementById(`wl-${id}`);
+                if (activeCardBtn) activeCardBtn.classList.toggle('in-watchlist');
+            }
+        }
+
+        function showMyWatchlist(buttonElement) {
+            const buttons = document.querySelectorAll('#typeFilters .btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            buttonElement.classList.add('active');
+            
+            document.getElementById('sectionTitle').innerText = "My Personal Watchlist";
+            const grid = document.getElementById('mediaGrid');
+            grid.innerHTML = '';
+
+            if (watchlist.length === 0) {
+                grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center; padding: 60px;">Your Watchlist is empty.</p>`;
+                return;
+            }
+
+            watchlist.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="thumbnail-box" style="background-image: url('${item.img}')">
+                        <button class="wl-action-btn in-watchlist" onclick="toggleWatchlist(${item.id}, '', '', '')">×</button>
+                        <div class="rating-badge">★ ${item.score}</div>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-title" onclick="openReviews(${item.id}, '${item.title.replace(/'/g, "\\'")}', '${item.img}', '${item.score}')">${item.title}</div>
+                        <div class="action-container">
+                            <button class="recommend-btn" onclick="fetchRecommendations(${item.id}, '${item.title.replace(/'/g, "\\'")}')">Similar</button>
+                            <button class="review-btn" onclick="openReviews(${item.id}, '${item.title.replace(/'/g, "\\'")}', '${item.img}', '${item.score}')">Reviews</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function fetchRecommendations(animeId, title) {
+            showLoading();
+            document.getElementById('sectionTitle').innerText = `Recommended because you liked "${title}"`;
+            try {
+                const response = await fetch(`https://api.jikan.moe/v4/anime/${animeId}/recommendations`);
+                const result = await response.json();
+                const mappedData = result.data.slice(0, 12).map(item => ({
+                    mal_id: item.entry.mal_id,
+                    title: item.entry.title,
+                    score: 0.0,
+                    images: { jpg: { large_image_url: item.entry.images?.jpg?.large_image_url } }
+                }));
+                displayAnime(mappedData);
+            } catch (error) {
+                document.getElementById('statusMsg').innerText = "API Limit Hit";
+            }
+        }
+
+        // --- OPEN COMMUNITY COMMENTS SECTION SYSTEM ---
+        function openReviews(id, title, img, score) {
+            document.getElementById('sbTitle').innerText = title;
+            document.getElementById('sbImg').style.backgroundImage = `url('${img}')`;
+            document.getElementById('sbMeta').innerText = `Global Rating: ★ ${score}`;
+            
+            // Pop sidebar open 
+            document.getElementById('commentSidebar').classList.add('open');
+            
+            // Load or reset the dynamic Disqus thread for this specific anime ID
+            loadDisqusThread(id, title);
+        }
+
+        function closeReviews() {
+            document.getElementById('commentSidebar').classList.remove('open');
+        }
+
+        function loadDisqusThread(animeId, animeTitle) {
+            // Note: Replace 'aniwave-demo' with your own Disqus shortname when deploying to a live domain.
+            const disqusShortname = 'aniwave-demo'; 
+            
+            if (!window.DISQUS) {
+                window.disqus_config = function () {
+                    this.page.url = window.location.href + '?anime=' + animeId;
+                    this.page.identifier = 'anime_' + animeId;
+                    this.page.title = animeTitle;
+                };
+                
+                const d = document, s = d.createElement('script');
+                s.src = `https://${disqusShortname}.disqus.com/embed.js`;
+                s.setAttribute('data-timestamp', +new Date());
+                (d.head || d.body).appendChild(s);
+            } else {
+                // If Disqus is already loaded, reload it with the new anime's identifier parameters
+                DISQUS.reset({
+                    reload: true,
+                    config: function () {  
+                        this.page.url = window.location.href + '?anime=' + animeId;
+                        this.page.identifier = 'anime_' + animeId;
+                        this.page.title = animeTitle;
+                    }
+                });
+            }
+        }
+
+        function displayAnime(animeList) {
+            const grid = document.getElementById('mediaGrid');
+            grid.innerHTML = '';
+
+            if (!animeList || animeList.length === 0) {
+                grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center; padding: 65px;">No matches found.</p>`;
+                return;
+            }
+
+            animeList.forEach(anime => {
+                const id = anime.mal_id;
+                const title = anime.title_english || anime.title;
+                const score = anime.score ? anime.score.toFixed(1) : 'TBD';
+                const image = anime.images?.jpg?.large_image_url || 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500';
+                const genres = anime.genres ? anime.genres.map(g => g.name).slice(0, 2).join(' • ') : 'Anime';
+                const isSaved = watchlist.some(item => item.id === id);
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="thumbnail-box" style="background-image: url('${image}')">
+                        <button id="wl-${id}" class="wl-action-btn ${isSaved ? 'in-watchlist' : ''}" 
+                            onclick="toggleWatchlist(${id}, '${title.replace(/'/g, "\\'")}', '${image}', '${score}')">
+                            ${isSaved ? '✓' : '+'}
+                        </button>
+                        <div class="rating-badge">★ ${score}</div>
+                    </div>
+                    <div class="card-content">
+                        <div class="genres">${genres || 'Action & Fantasy'}</div>
+                        <div class="card-title" onclick="openReviews(${id}, '${title.replace(/'/g, "\\'")}', '${image}', '${score}')" title="${title}">${title}</div>
+                        <div class="action-container">
+                            <button class="recommend-btn" onclick="fetchRecommendations(${id}, '${title.replace(/'/g, "\\'")}')">Similar</button>
+                            <button class="review-btn" onclick="openReviews(${id}, '${title.replace(/'/g, "\\'")}', '${image}', '${score}')">Reviews</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function showLoading() {
+            document.getElementById('mediaGrid').innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center; padding: 60px;">Updating database feed...</p>`;
+        }
+    </script>
+</body>
+</html>
